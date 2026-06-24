@@ -82,19 +82,20 @@ export const Categories: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {categories.map((category, index) => {
             const iconMap: Record<string, string> = {
+              // New clean slugs
+              'ai-machine-learning': 'smart_toy',
+              'web-development': 'code',
+              'gaming-tech': 'sports_esports',
+              'science-research': 'science',
+              'cybersecurity': 'security',
+              'general-tech': 'devices',
+              // Legacy slugs (fallback)
               'ai-ml': 'smart_toy',
-              'machine-learning': 'psychology',
-              'development': 'code',
               'javascript': 'javascript',
+              'machine-learning': 'psychology',
               'cloud': 'cloud',
               'security': 'shield',
-              'data': 'database',
-              'python': 'terminal',
-              'devops': 'settings_suggest',
               'mobile': 'smartphone',
-              // Support for Arabic titles if slugs match (unlikely but safe)
-              'ذكاء-اصطناعي': 'smart_toy',
-              'تطوير': 'code',
             };
 
             const gradientMap: Record<number, string> = {
@@ -142,7 +143,7 @@ export const Categories: React.FC = () => {
                   <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400">
                       <span className="material-symbols-outlined text-sm">article</span>
-                      <span>{Math.floor(Math.random() * 50) + 10} {t('categories.articles')}</span>
+                      <span>{(category as any).count ?? 0} {t('categories.articles')}</span>
                     </div>
                     <span className="text-sm font-bold text-primary group-hover:underline">
                       {t('categories.explore')}

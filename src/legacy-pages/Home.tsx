@@ -45,8 +45,8 @@ export const Home: React.FC = () => {
       setLoading(true);
       const lang = i18n.language;
       try {
-        // Fetch one extra post in case we need to fallback for the Hero section
-        const [featured, recent, total, tags, trending] = await Promise.all([
+        // Fetch all data in parallel
+        const results = await Promise.allSettled([
           getFeaturedPost(lang),
           getRecentPosts(POSTS_PER_PAGE + 1, 0, lang),
           getTotalPostsCount(lang),
@@ -54,27 +54,40 @@ export const Home: React.FC = () => {
           getTrendingPostsByTime('all', 4, lang),
         ]);
 
-        let finalFeatured = featured;
-        let finalRecent = recent;
+        // Process results and log specific errors
+        const [featured, recent, total, tags, trending] = results.map((res, i) => {
+          if (res.status === 'rejected') {
+            const names = ['featured', 'recent', 'totalCount', 'popularTags', 'trending'];
+            console.warn(`Home: Failed to fetch ${names[i]}.`, res.reason);
+            return null;
+          }
+          return res.value;
+        });
+
+        let finalFeatured = featured as BlogPost | null;
+        let finalRecent = (recent as BlogPost[]) || [];
 
         if (finalFeatured) {
-          // If we have an explicit featured post, filter it out from the recent list
-          finalRecent = recent.filter(p => p._id !== finalFeatured?._id).slice(0, POSTS_PER_PAGE);
-        } else if (recent.length > 0) {
-          // Hero Fallback: Use the most recent as featured if no explicit featured post exists
-          finalFeatured = recent[0];
-          finalRecent = recent.slice(1, POSTS_PER_PAGE + 1);
+          finalRecent = finalRecent.filter(p => p._id !== finalFeatured?._id).slice(0, POSTS_PER_PAGE);
+        } else if (finalRecent.length > 0) {
+          finalFeatured = finalRecent[0];
+          finalRecent = finalRecent.slice(1, POSTS_PER_PAGE + 1);
         }
 
         setFeaturedPost(finalFeatured);
         setRecentPosts(finalRecent);
-        setTrendingPosts(trending);
-        setTotalPosts(total);
-        setPopularTags(tags);
-      } catch (error) {
-        console.error('Home loadData error:', error);
+        setTrendingPosts((trending as BlogPost[]) || []);
+        setTotalPosts((total as number) || 0);
+        setPopularTags((tags as { tag: string; count: number }[]) || []);
+      } catch (error: any) {
+        if (error.message?.includes('Failed to fetch')) {
+          console.warn('Home Load Error: Could not reach Sanity API. Check your connection or CORS settings in the Sanity dashboard.');
+        } else {
+          console.error('Home loadData error:', error);
+        }
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     loadData();
   }, [i18n.language]);
@@ -151,50 +164,57 @@ export const Home: React.FC = () => {
     <>
       {/* Hero Section */}
       {featuredPost && (
-        <section className="mb-16 rounded-3xl overflow-hidden relative group shadow-2xl shadow-slate-200/50 dark:shadow-none">
+        <section className="mb-16 rounded-3xl overflow-hidden relative group shadow-lg dark:shadow-none ring-1 ring-slate-200/50 dark:ring-white/5">
+          {/* Main Clickable Area */}
+          <Link
+            href={`/article/${getSlug(featuredPost.slug)}`}
+            className="absolute inset-0 z-30"
+            aria-label={featuredPost.title}
+          />
+          {/* Image */}
           <div
-            className="w-full aspect-[4/3] sm:aspect-[16/9] lg:aspect-[21/9] bg-cover bg-center transition-transform duration-1000 ease-out group-hover:scale-105"
+            className="w-full aspect-[16/9] sm:aspect-[2/1] lg:aspect-[21/9] bg-cover bg-center transition-transform duration-1000 ease-out group-hover:scale-105"
             style={{ backgroundImage: `url('${featuredPost.image}')` }}
           ></div>
-          <div className="absolute inset-0 z-10 bg-gradient-to-r from-black/90 via-black/60 to-black/20 backdrop-blur-sm"></div>
+          {/* Overlay */}
+          <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/95 via-black/60 to-black/10 backdrop-blur-[2px]"></div>
+          {/* Extra blur layer at the bottom for text legibility */}
+          <div className="absolute bottom-0 left-0 right-0 h-2/3 z-[11] bg-gradient-to-t from-black/80 to-transparent backdrop-blur-sm"></div>
 
-          <div className="absolute inset-0 z-20 flex flex-col justify-end p-6 sm:p-10 lg:p-16">
-            <div className="max-w-4xl space-y-6 transform transition-transform duration-500 group-hover:-translate-y-2">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white bg-primary rounded-full shadow-lg shadow-primary/40">
+          {/* Content — well padded so never clips rounded corners */}
+          <div className="absolute inset-0 z-20 flex flex-col justify-end p-6 sm:p-10 lg:p-12">
+            <div className="max-w-3xl space-y-3 sm:space-y-4">
+              {/* Tags row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white bg-primary rounded">
                   {t('home.featuredStory')}
                 </span>
-                <div className="flex items-center gap-2 text-slate-200 text-sm font-medium bg-black/30 px-3 py-1 rounded-full backdrop-blur-sm">
-                  <span className="material-symbols-outlined text-[16px]">
-                    calendar_today
-                  </span>
-                  {new Date(featuredPost.publishedDate).toLocaleDateString()}
-                </div>
-                <div className="flex items-center gap-2 text-slate-200 text-sm font-medium bg-black/30 px-3 py-1 rounded-full backdrop-blur-sm">
-                  <span className="material-symbols-outlined text-[16px]">
-                    schedule
-                  </span>
-                  {featuredPost.readingTime} {t('home.minRead')}
+                <div className="flex items-center gap-1.5 text-slate-200 text-[11px] sm:text-xs bg-black/30 px-2.5 py-0.5 rounded-full backdrop-blur-sm">
+                  <span className="material-symbols-outlined text-[13px]">schedule</span>
+                  <span>{featuredPost.readingTime || 5} {t('home.minRead')}</span>
                 </div>
               </div>
-              <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold text-white leading-[1.1] tracking-tight drop-shadow-sm font-display">
+
+              {/* Title — strictly capped at 2 lines */}
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-white leading-tight tracking-tight font-display line-clamp-2">
                 {featuredPost.title}
               </h1>
-              <p className="text-base sm:text-lg lg:text-xl text-slate-200 font-medium max-w-2xl leading-relaxed drop-shadow-sm hidden sm:block">
+
+              {/* Excerpt — 1 line on tablet+, hidden on mobile */}
+              <p className="hidden sm:block text-slate-200/90 text-xs sm:text-sm font-medium max-w-xl leading-relaxed line-clamp-1">
                 {featuredPost.excerpt}
               </p>
-              <div className="pt-4">
-                <Link
-                  href={`/article/${getSlug(featuredPost.slug)}`}
-                  className="inline-flex items-center gap-3 pl-6 pr-4 py-3.5 bg-white text-slate-900 rounded-full font-bold text-sm hover:bg-slate-50 transition-all hover:pr-6 shadow-lg shadow-white/10 group-btn"
+
+              {/* CTA Button */}
+              <div className="pt-1">
+                <div
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-slate-900 rounded-full font-bold text-xs sm:text-sm group-hover:bg-primary group-hover:text-white transition-all shadow-lg pointer-events-none"
                 >
                   {t('home.readFullArticle')}
-                  <div className="size-6 rounded-full bg-slate-100 flex items-center justify-center transition-colors group-btn-hover:bg-primary group-btn-hover:text-white">
-                    <span className={`material-symbols-outlined text-[16px] text-slate-900 ${i18n.language === 'ar' ? 'rotate-180' : ''}`}>
-                      arrow_forward
-                    </span>
-                  </div>
-                </Link>
+                  <span className={`material-symbols-outlined text-[16px] ${i18n.language === 'ar' ? 'rotate-180' : ''}`}>
+                    arrow_forward
+                  </span>
+                </div>
               </div>
             </div>
           </div>

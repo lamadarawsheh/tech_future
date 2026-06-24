@@ -22,36 +22,52 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sync Supabase user with Sanity subscriber
   const syncSubscriber = async (supabaseUser: User) => {
     if (!supabaseUser.email) return;
-    
+
     try {
       // Check if subscriber exists in Sanity
       let sub = await getSubscriberByEmail(supabaseUser.email);
-      
+
       if (!sub) {
         // Create new subscriber in Sanity
-        const name = supabaseUser.user_metadata?.full_name || 
-                     supabaseUser.email.split('@')[0] || 
-                     'Anonymous';
+        const name = supabaseUser.user_metadata?.full_name ||
+          supabaseUser.email.split('@')[0] ||
+          'Anonymous';
         sub = await createSubscriber(name, supabaseUser.email);
       }
-      
+
       setSubscriber(sub);
-    } catch (error) {
-      console.error('Error syncing subscriber:', error);
+    } catch (error: any) {
+      if (error.message?.includes('Failed to fetch')) {
+        console.warn('Network Error: Could not reach Sanity API. Please check your connection or CORS settings.');
+      } else {
+        console.error('Error syncing subscriber:', error);
+      }
     }
   };
 
   useEffect(() => {
     // Get initial session
     const getInitialSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (session?.user) {
-        setUser(session.user);
-        await syncSubscriber(session.user);
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+
+        if (error) {
+          console.warn('Supabase session fetch error:', error.message);
+        }
+
+        if (session?.user) {
+          setUser(session.user);
+          await syncSubscriber(session.user);
+        }
+      } catch (error: any) {
+        if (error.name === 'AuthRetryableFetchError' || error.message?.includes('Failed to fetch')) {
+          console.warn('Supabase Connection Error: Failed to fetch session. The Supabase project might be paused or unreachable.');
+        } else {
+          console.error('Error getting initial session:', error);
+        }
+      } finally {
+        setLoading(false);
       }
-      
-      setLoading(false);
     };
 
     getInitialSession();
@@ -60,7 +76,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         console.log('Auth event:', event);
-        
+
         if (session?.user) {
           setUser(session.user);
           await syncSubscriber(session.user);
@@ -68,7 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(null);
           setSubscriber(null);
         }
-        
+
         setLoading(false);
       }
     );
@@ -86,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         emailRedirectTo: window.location.origin,
       },
     });
-    
+
     return { error: error as Error | null };
   };
 
