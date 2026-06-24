@@ -118,13 +118,13 @@ export const Academy: React.FC = () => {
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                         Welcome to Bot & Beam Academy
                     </div>
-                    <h1 className="text-5xl sm:text-7xl font-extrabold font-display mb-6 tracking-tight">
+                    <h1 className="text-4xl sm:text-6xl font-extrabold font-display mb-6 tracking-tight">
                         Master{' '}
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-cyan-500 to-emerald-500 bg-[length:200%_auto] animate-text-shine">
                             Coding Skills
                         </span>
                     </h1>
-                    <p className={`text-xl sm:text-2xl ${isDarkMode ? 'text-slate-300' : 'text-slate-600'} max-w-3xl mx-auto mb-12 leading-relaxed`}>
+                    <p className={`text-lg sm:text-xl ${isDarkMode ? 'text-slate-300' : 'text-slate-600'} max-w-3xl mx-auto mb-10 leading-relaxed`}>
                         Challenge yourself with interactive problems, follow structured learning paths, and compete with developers worldwide.
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4">

@@ -45,10 +45,16 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ post, variant = 'list'
               </span>
             ))}
           </div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-primary transition-colors">
+          <h3
+            className="text-base font-bold text-slate-900 dark:text-white line-clamp-2 group-hover:text-primary transition-colors"
+            dir="auto"
+          >
             {post.title}
           </h3>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 line-clamp-2 flex-1">
+          <p
+            className="mt-2 text-sm text-slate-500 dark:text-slate-400 line-clamp-2 flex-1"
+            dir="auto"
+          >
             {post.excerpt}
           </p>
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 dark:border-slate-700">
@@ -108,10 +114,16 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ post, variant = 'list'
             to={`/article/${articleSlug}`}
             className="block mt-2"
           >
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-white line-clamp-2">
+            <h3
+              className="text-xl font-semibold text-slate-900 dark:text-white line-clamp-2"
+              dir="auto"
+            >
               {post.title}
             </h3>
-            <p className="mt-3 text-base text-slate-500 dark:text-slate-400 line-clamp-3">
+            <p
+              className="mt-3 text-base text-slate-500 dark:text-slate-400 line-clamp-3"
+              dir="auto"
+            >
               {post.excerpt}
             </p>
           </Link>

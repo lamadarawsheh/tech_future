@@ -146,7 +146,10 @@ export const Article: React.FC = () => {
 
   return (
     <>
-      <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <article
+        className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12"
+        dir={post.language === 'ar' ? 'rtl' : 'ltr'}
+      >
         {/* Breadcrumb */}
         <nav className="mb-8">
           <ol className="flex items-center text-sm text-slate-500 dark:text-slate-400">
@@ -180,9 +183,11 @@ export const Article: React.FC = () => {
 
           {/* Meta info */}
           <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">schedule</span>
-              {post.readingTime && <span>{post.readingTime} {t('article.minRead')}</span>}
+            <div className="flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-base" aria-hidden="true">schedule</span>
+              <span>
+                {post.readingTime || 5} {t('article.minRead')}
+              </span>
             </div>
             <span>•</span>
             <time dateTime={post.publishedDate}>
